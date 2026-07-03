@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- ============================================ -->
+<!-- TYPING PAGE - SHOW FIRST WHEN USER LOGS IN -->
+<!-- ============================================ -->
+{% if show_typing_page and has_typing_text %}
+<div class="page active" id="typingPage">
+    <div class="typingBox" style="margin-bottom: 30px;">
+        <p id="typingMessage"></p>
+    </div>
+    <div class="buttons">
+        <button class="next" onclick="goToSurvey()">Next →</button>
+        <button class="exit" onclick="exitSurvey()">Logout</button>
+    </div>
+</div>
+
+<script>
+// Typing animation
+document.addEventListener('DOMContentLoaded', function() {
+    const text = `{{ typing_text|safe }}`;
+    const element = document.getElementById('typingMessage');
+    let i = 0;
+    function typing() {
+        if (i < text.length) {
+            if (text[i] === '\n') {
+                element.innerHTML += '<br>';
+            } else {
+                element.innerHTML += text.charAt(i);
+            }
+            i++;
+            setTimeout(typing, 30);
+        }
+    }
+    typing();
+});
+
+function goToSurvey() {
+    // Mark typing as seen
+    fetch('{{ url_for("seen_typing") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Reload page to show questions
+        window.location.href = '{{ url_for("survey") }}?index=0';
+    });
+}
+
+function exitSurvey() {
+    if (confirm('Are you sure you want to logout?')) {
+        window.location.href = '{{ url_for("logout") }}';
+    }
+}
+</script>
+
+<!-- ============================================ -->
+<!-- COMPLETELY EMPTY PAGE - NO CONTENT AT ALL -->
+<!-- ============================================ -->
+{% elif is_completely_empty %}
+<div class="page active">
+    <div class="success">
+        <h2 style="font-size: 40px; color: #9aa3ae;">📭</h2>
+        <h2 style="color: #9aa3ae;">No Content Available</h2>
+        <p style="color: #b7bdc6; font-size: 16px;">
+            The admin hasn't added any content yet.<br>
+            Please check back later.
+        </p>
+        <div style="margin-top: 30px; padding: 20px; border-radius: 16px; background: #eef2f7; box-shadow: inset 4px 4px 8px #d3d8de, inset -4px -4px 8px #ffffff;">
+            <p style="color: #b7bdc6; font-size: 14px;">
+                🔑 Logged in as: <strong>{{ current_user.username }}</strong>
+            </p>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="exit" onclick="window.location.href='{{ url_for('logout') }}'">🚪 Logout</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- HAS TYPING TEXT BUT NO QUESTIONS -->
+<!-- ============================================ -->
+{% elif has_typing_text and not has_questions and show_typing_page %}
+<div class="page active" id="typingPage">
+    <div class="typingBox" style="margin-bottom: 30px;">
+        <p id="typingMessageNoQuestions"></p>
+    </div>
+    <div class="buttons">
+        <button class="exit" onclick="exitSurvey()">Logout</button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const text = `{{ typing_text|safe }}`;
+    const element = document.getElementById('typingMessageNoQuestions');
+    let i = 0;
+    function typing() {
+        if (i < text.length) {
+            if (text[i] === '\n') {
+                element.innerHTML += '<br>';
+            } else {
+                element.innerHTML += text.charAt(i);
+            }
+            i++;
+            setTimeout(typing, 30);
+        }
+    }
+    typing();
+});
+
+function exitSurvey() {
+    if (confirm('Are you sure you want to logout?')) {
+        window.location.href = '{{ url_for("logout") }}';
+    }
+}
+</script>
+
+<!-- ============================================ -->
+<!-- NO TYPING TEXT - SHOW EMPTY -->
+<!-- ============================================ -->
+{% elif not has_typing_text and not has_questions %}
+<div class="page active">
+    <div class="success">
+        <h2 style="font-size: 40px; color: #9aa3ae;">📝</h2>
+        <h2 style="color: #9aa3ae;">No Content Available</h2>
+        <p style="color: #b7bdc6; font-size: 16px;">
+            The admin hasn't added any typing text or questions yet.<br>
+            Please check back later.
+        </p>
+        <div style="margin-top: 30px; padding: 20px; border-radius: 16px; background: #eef2f7; box-shadow: inset 4px 4px 8px #d3d8de, inset -4px -4px 8px #ffffff;">
+            <p style="color: #b7bdc6; font-size: 14px;">
+                🔑 Logged in as: <strong>{{ current_user.username }}</strong>
+            </p>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="exit" onclick="window.location.href='{{ url_for('logout') }}'">🚪 Logout</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- HAS QUESTIONS - SHOW SURVEY -->
+<!-- ============================================ -->
+{% elif has_questions and not show_final_feedback and not show_summary %}
+
+{% if question %}
+<div class="page active">
+    <h2>
+        {% if question.type == 'survey' %}📝 Survey Question
+        {% elif question.type == 'two_marks' %}📝 2 Marks Question
+        {% elif question.type == 'quiz' %}🧠 Quiz Question
+        {% endif %}
+        <span class="marks-badge" style="background:{% if question.type == 'survey' or question.type == 'quiz' %}#4f7cff{% else %}#f39c12{% endif %};">
+            {{ question.marks }} Mark{% if question.marks > 1 %}s{% endif %}
+        </span>
+    </h2>
+    <p class="subtitle">Question {{ current_index + 1 }} of {{ total }}</p>
+    
+    <!-- Question Image -->
+    {% if question.image %}
+    <div class="question-media">
+        <img src="{{ url_for('serve_media', filename=question.image) }}" alt="Question image">
+    </div>
+    {% endif %}
+    
+    <!-- Question Video - Click to play -->
+    {% if question.video %}
+    <div class="question-media video-container" onclick="toggleVideo('questionVideo')" style="cursor: pointer;">
+        <div style="padding: 20px; border-radius: 16px; background: #eef2f7; box-shadow: 8px 8px 16px #cfd5dc, -8px -8px 16px #ffffff; text-align: center;">
+            <span style="font-size: 24px;">🎬</span>
+            <p style="color: #4f7cff; margin-top: 5px; font-weight: 600;">{{ question.text }}</p>
+        </div>
+        <video id="questionVideo" controls style="max-width: 100%; max-height: 300px; border-radius: 16px; display: none; margin-top: 10px;">
+            <source src="{{ url_for('serve_media', filename=question.video) }}" type="video/mp4">
+        </video>
+    </div>
+    {% endif %}
+    
+    <!-- Question Audio -->
+    {% if question.audio %}
+    <div class="question-media">
+        <audio controls>
+            <source src="{{ url_for('serve_media', filename=question.audio) }}" type="audio/mpeg">
+        </audio>
+    </div>
+    {% endif %}
+    
+    <p>{{ question.text }}</p>
+    
+    <form id="surveyForm">
+        <input type="hidden" name="question_id" value="{{ question.id }}">
+        <input type="hidden" name="question_type" value="{{ question.type }}">
+        
+        <!-- Survey Question Options -->
+        {% if question.type == 'survey' %}
+            <div class="options">
+                {% for option in question.options %}
+                <label class="option-label" data-option-id="{{ option.id }}">
+                    <input type="checkbox" name="options" value="{{ option.id }}" 
+                           {% if option.id in selected_options %}checked{% endif %} />
+                    {% if option.image %}
+                        <img src="{{ url_for('serve_media', filename=option.image) }}" alt="Option image" style="max-height: 40px; border-radius: 8px;">
+                    {% endif %}
+                    {{ option.text }}
+                    {% if option.video %}
+                        <span style="color: #4f7cff; font-size: 12px; cursor: pointer;" onclick="event.stopPropagation(); toggleVideo('optionVideo_{{ option.id }}')">🎬 {{ option.text }}</span>
+                        <video id="optionVideo_{{ option.id }}" controls style="max-height: 50px; border-radius: 8px; display: none; width: 100%;">
+                            <source src="{{ url_for('serve_media', filename=option.video) }}" type="video/mp4">
+                        </video>
+                    {% endif %}
+                </label>
+                {% endfor %}
+            </div>
+            
+        <!-- Quiz Question Options -->
+        {% elif question.type == 'quiz' %}
+            <div class="options">
+                {% for option in question.options %}
+                <label class="option-label" data-option-id="{{ option.id }}">
+                    <input type="radio" name="options" value="{{ option.id }}" 
+                           {% if option.id in selected_options %}checked{% endif %} />
+                    {% if option.image %}
+                        <img src="{{ url_for('serve_media', filename=option.image) }}" alt="Option image" style="max-height: 40px; border-radius: 8px;">
+                    {% endif %}
+                    {{ option.text }}
+                    {% if option.video %}
+                        <span style="color: #4f7cff; font-size: 12px; cursor: pointer;" onclick="event.stopPropagation(); toggleVideo('optionVideo_{{ option.id }}')">🎬 {{ option.text }}</span>
+                        <video id="optionVideo_{{ option.id }}" controls style="max-height: 50px; border-radius: 8px; display: none; width: 100%;">
+                            <source src="{{ url_for('serve_media', filename=option.video) }}" type="video/mp4">
+                        </video>
+                    {% endif %}
+                </label>
+                {% endfor %}
+            </div>
+            
+        <!-- 2 Marks Question -->
+        {% elif question.type == 'two_marks' %}
+            <div class="two-marks-question" onclick="toggleTwoMarks()">
+                <div class="question-text">
+                    <span>🔍 Click to reveal the answer</span>
+                    <span class="click-icon" id="clickIcon">👆</span>
+                </div>
+                <div class="click-hint">💡 Click to reveal the answer and earn marks!</div>
+            </div>
+            
+            <div id="twoMarksAnswer" class="two-marks-answer" style="{% if user_response and user_response.is_revealed %}display: block;{% endif %}">
+                {% if two_marks_answer %}
+                    <p><span class="correct-text">✅ Correct Answer: {{ two_marks_answer.answer_text }}</span></p>
+                    
+                    {% if two_marks_answer.image %}
+                        <img src="{{ url_for('serve_media', filename=two_marks_answer.image) }}" alt="Answer image" style="max-width: 100%; max-height: 200px; border-radius: 12px; margin: 10px 0;">
+                    {% endif %}
+                    
+                    {% if two_marks_answer.video %}
+                        <div style="margin: 10px 0;">
+                            <video id="answerVideo" controls style="max-width: 100%; max-height: 200px; border-radius: 12px; width: 100%;" autoplay>
+                                <source src="{{ url_for('serve_media', filename=two_marks_answer.video) }}" type="video/mp4">
+                            </video>
+                        </div>
+                    {% endif %}
+                    
+                    {% if two_marks_answer.audio %}
+                        <audio controls style="width: 100%; margin: 10px 0;">
+                            <source src="{{ url_for('serve_media', filename=two_marks_answer.audio) }}" type="audio/mpeg">
+                        </audio>
+                    {% endif %}
+                    
+                    <div class="explanation">
+                        <strong>Explanation:</strong> {{ two_marks_answer.explanation }}
+                    </div>
+                    <div class="marks-earned">
+                        📊 <span class="full-marks">+2 Marks Earned!</span>
+                        <span style="font-size: 14px; font-weight: 400; color: #69727e; display: block; margin-top: 4px;">
+                            You've earned full marks for this question!
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+            <input type="hidden" name="is_revealed" id="isRevealed" value="{% if user_response and user_response.is_revealed %}true{% else %}false{% endif %}">
+        {% endif %}
+        
+        <!-- Feedback Textarea -->
+        <textarea name="text_response" placeholder="Share your thoughts on this question...">{{ user_response.text_response if user_response else '' }}</textarea>
+    </form>
+    
+    <div class="buttons">
+        {% if current_index > 0 %}
+        <button class="previous" onclick="window.location.href='{{ url_for('survey') }}?index={{ current_index - 1 }}'">← Previous</button>
+        {% endif %}
+        
+        <button class="next" onclick="saveAndContinue()">
+            {% if current_index < total - 1 %}Next →{% else %}Submit →{% endif %}
+        </button>
+        
+        <button class="exit" onclick="exitSurvey()">Logout</button>
+    </div>
+</div>
+
+<script>
+function toggleTwoMarks() {
+    const answerDiv = document.getElementById('twoMarksAnswer');
+    const icon = document.getElementById('clickIcon');
+    const isRevealed = document.getElementById('isRevealed');
+    
+    if (answerDiv) {
+        answerDiv.classList.toggle('show');
+        if (answerDiv.classList.contains('show')) {
+            icon.textContent = '👆👀';
+            isRevealed.value = 'true';
+            const video = document.getElementById('answerVideo');
+            if (video) {
+                video.play();
+            }
+        } else {
+            icon.textContent = '👆';
+            isRevealed.value = 'false';
+            const video = document.getElementById('answerVideo');
+            if (video) {
+                video.pause();
+            }
+        }
+    }
+}
+
+function toggleVideo(videoId) {
+    var video = document.getElementById(videoId);
+    if (video) {
+        if (video.style.display === 'none' || video.style.display === '') {
+            video.style.display = 'block';
+            video.play();
+        } else {
+            video.pause();
+            video.style.display = 'none';
+        }
+    }
+}
+
+function exitSurvey() {
+    if (confirm('Are you sure you want to logout?')) {
+        window.location.href = '{{ url_for("logout") }}';
+    }
+}
+
+function saveAndContinue() {
+    const form = document.getElementById('surveyForm');
+    const formData = new FormData(form);
+    const questionId = parseInt(formData.get('question_id'));
+    const questionType = formData.get('question_type');
+    const isRevealed = document.getElementById('isRevealed') ? document.getElementById('isRevealed').value === 'true' : false;
+    
+    const selectedOptions = [];
+    const checkboxes = form.querySelectorAll('input[name="options"]:checked');
+    checkboxes.forEach(cb => {
+        selectedOptions.push(parseInt(cb.value));
+    });
+    
+    const data = {
+        question_id: questionId,
+        question_type: questionType,
+        selected_options: selectedOptions,
+        text_response: formData.get('text_response') || '',
+        is_revealed: isRevealed
+    };
+    
+    if (questionType === 'two_marks' && !isRevealed) {
+        if (!confirm('⚠️ You haven\'t revealed the answer yet. Are you sure you want to continue without earning marks?')) {
+            return;
+        }
+    }
+    
+    fetch('{{ url_for("save_response") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const nextIndex = {{ current_index + 1 }};
+            if (nextIndex >= {{ total }}) {
+                window.location.href = '{{ url_for("final_feedback") }}';
+            } else {
+                window.location.href = '{{ url_for("survey") }}?index=' + nextIndex;
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        const nextIndex = {{ current_index + 1 }};
+        if (nextIndex >= {{ total }}) {
+            window.location.href = '{{ url_for("final_feedback") }}';
+        } else {
+            window.location.href = '{{ url_for("survey") }}?index=' + nextIndex;
+        }
+    });
+}
+</script>
+{% endif %}
+
+<!-- ============================================ -->
+<!-- FINAL FEEDBACK -->
+<!-- ============================================ -->
+{% elif show_final_feedback %}
+
+<div class="page active">
+    <h2>🌟 Final Feedback</h2>
+    <p class="subtitle">Help us improve your experience</p>
+    
+    <form method="post" action="{{ url_for('final_feedback') }}">
+        <p style="font-weight: 600; margin-top: 20px;">1. How would you rate your overall experience?</p>
+        <div class="options">
+            <label><input type="radio" name="rating" value="Excellent" required /> ⭐ Excellent</label>
+            <label><input type="radio" name="rating" value="Good" /> 👍 Good</label>
+            <label><input type="radio" name="rating" value="Average" /> 👌 Average</label>
+            <label><input type="radio" name="rating" value="Poor" /> 👎 Poor</label>
+        </div>
+
+        <p style="font-weight: 600; margin-top: 25px;">2. What did you like most about this experience?</p>
+        <textarea name="liked" placeholder="Tell us what you enjoyed..."></textarea>
+
+        <p style="font-weight: 600; margin-top: 25px;">3. What could we improve?</p>
+        <textarea name="improvements" placeholder="Your suggestions for improvement..."></textarea>
+
+        <p style="font-weight: 600; margin-top: 25px;">4. Would you recommend this website to others?</p>
+        <div class="options">
+            <label><input type="radio" name="recommend" value="Definitely" required /> ✅ Definitely</label>
+            <label><input type="radio" name="recommend" value="Maybe" /> 🤷 Maybe</label>
+            <label><input type="radio" name="recommend" value="No" /> ❌ No</label>
+        </div>
+        
+        <textarea name="additional" placeholder="Any additional comments..."></textarea>
+
+        <div class="buttons">
+            <button type="button" class="previous" onclick="window.location.href='{{ url_for('survey') }}?index={{ total - 1 if total else 0 }}'">← Previous</button>
+            <button type="submit" class="submit">📋 Submit Feedback →</button>
+            <button type="button" class="exit" onclick="exitSurvey()">Logout</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function exitSurvey() {
+    if (confirm('Are you sure you want to logout?')) {
+        window.location.href = '{{ url_for("logout") }}';
+    }
+}
+</script>
+
+<!-- ============================================ -->
+<!-- SUMMARY -->
+<!-- ============================================ -->
+{% elif show_summary %}
+
+<div class="page active">
+    <h2>📋 Your Complete Feedback</h2>
+    <p>Here's everything you shared with us:</p>
+    
+    <div class="feedback-summary">
+        {% for response in responses %}
+        <div class="feedback-item">
+            <h3>{{ response.question.text|truncate(50) }}</h3>
+            <div class="answer">
+                {% if response.options %}
+                    <strong>Selected:</strong> 
+                    {% for opt in response.options %}
+                        {{ opt.text }}{% if not loop.last %} · {% endif %}
+                    {% endfor %}
+                    <br>
+                {% endif %}
+                {% if response.text_response %}
+                    <strong>Reply:</strong> "{{ response.text_response }}"
+                {% else %}
+                    <span class="empty">No reply provided</span>
+                {% endif %}
+                <br>
+                <span class="status-badge marks">{{ response.marks_earned }}/{{ response.question.marks }} Marks</span>
+            </div>
+        </div>
+        {% endfor %}
+        
+        <div class="feedback-item" style="border-left-color: #2ecc71; background: linear-gradient(135deg, #eef2f7, #e8edf4);">
+            <h3 style="color: #2ecc71;">📊 Total Marks Summary</h3>
+            <div class="answer" style="font-size: 20px; font-weight: 700; color: #2ecc71;">
+                {{ total_marks }} / {{ possible_marks }} Marks
+                <span style="font-size: 14px; font-weight: 400; color: #69727e; display: block; margin-top: 5px;">
+                    {% if possible_marks > 0 %}{{ (total_marks / possible_marks * 100)|round|int }}% Score{% endif %}
+                </span>
+            </div>
+        </div>
+        
+        {% if final_feedback %}
+        <div class="feedback-item" style="border-left-color: #9b59b6;">
+            <h3 style="color: #9b59b6;">🌟 Final Feedback</h3>
+            <div class="answer">
+                {% if final_feedback.rating %}<strong>Rating:</strong> {{ final_feedback.rating }}<br>{% endif %}
+                {% if final_feedback.liked %}<strong>What you liked:</strong> "{{ final_feedback.liked }}"<br>{% endif %}
+                {% if final_feedback.improvements %}<strong>Improvements:</strong> "{{ final_feedback.improvements }}"<br>{% endif %}
+                {% if final_feedback.recommend %}<strong>Would recommend:</strong> {{ final_feedback.recommend }}<br>{% endif %}
+                {% if final_feedback.additional %}<strong>Additional:</strong> "{{ final_feedback.additional }}"<br>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="summary-actions">
+        <a href="{{ url_for('survey') }}" class="btn">🔄 Restart Survey</a>
+        <a href="{{ url_for('logout') }}" class="btn exit">🚪 Logout</a>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

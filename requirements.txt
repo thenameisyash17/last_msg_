@@ -1,0 +1,48 @@
+# Core Django
+Django==4.2.7
+
+# Image Processing
+Pillow==10.1.0
+
+# Form Styling
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+
+# Rich Text Editor (Optional)
+django-ckeditor==6.7.0
+
+# Video Embed Support (Optional)
+django-embed-video==1.4.8
+
+# File Cleanup (Auto-delete files when records are deleted)
+django-cleanup==8.0.0
+
+# Database (For production - optional)
+# psycopg2-binary==2.9.9  # PostgreSQL
+# mysqlclient==2.2.0      # MySQL
+
+# Media Processing (Optional - for video/audio handling)
+# moviepy==1.0.3          # Video processing
+# mutagen==1.47.0         # Audio metadata
+
+# Production Server (Optional)
+# gunicorn==21.2.0        # For Linux/Mac
+# waitress==2.1.2         # For Windows
+
+# Environment Variables (Optional)
+# python-dotenv==1.0.0
+
+# API Development (Optional - if you need REST API)
+# djangorestframework==3.14.0
+# djangorestframework-simplejwt==5.3.0
+
+# CORS (Optional - for API)
+# django-cors-headers==4.3.0
+
+# Debugging (Optional)
+# django-debug-toolbar==4.2.0
+Django==4.2.7
+Pillow==10.1.0
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+django-cleanup==8.0.0

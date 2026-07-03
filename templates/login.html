@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page active">
+    <div class="typingBox">
+        <p id="typingLogin"></p>
+    </div>
+    
+    <div style="max-width: 400px; margin: 30px auto;">
+        <form method="post" style="display: flex; flex-direction: column; gap: 20px;">
+            <div>
+                <label style="font-weight: 600; color: #69727e; display: block; margin-bottom: 8px;">Username</label>
+                <input type="text" name="username" required 
+                       style="width: 100%; padding: 16px 20px; border: none; border-radius: 16px; 
+                              background: #eef2f7; box-shadow: inset 6px 6px 12px #cfd5dc, inset -6px -6px 12px #ffffff;
+                              font-size: 16px; color: #646d79; outline: none;">
+            </div>
+            
+            <div>
+                <label style="font-weight: 600; color: #69727e; display: block; margin-bottom: 8px;">Password</label>
+                <input type="password" name="password" required 
+                       style="width: 100%; padding: 16px 20px; border: none; border-radius: 16px; 
+                              background: #eef2f7; box-shadow: inset 6px 6px 12px #cfd5dc, inset -6px -6px 12px #ffffff;
+                              font-size: 16px; color: #646d79; outline: none;">
+            </div>
+            
+            <button type="submit" class="next" style="width: 100%;">🚀 Login to Survey</button>
+        </form>
+        
+        <div style="text-align: center; margin-top: 20px; padding: 15px; border-radius: 16px; background: #eef2f7; box-shadow: inset 4px 4px 8px #d3d8de, inset -4px -4px 8px #ffffff;">
+            <p style="color: #9aa3ae; font-size: 14px;">
+                🔑 Demo Credentials<br>
+                <strong style="color: #4f7cff;">Username:</strong> nickname<br>
+                <strong style="color: #4f7cff;">Password:</strong> same as username
+            </p>
+            <p style="color: #9aa3ae; font-size: 13px; margin-top: 8px;">
+                <strong style="color: #e74c3c;">Admin:</strong> admin / admin123
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const text = 'HAPPY BIRTHDAY  .\n ONE LAST MESSAGE.\n AND GOOD BYE.';
+    const element = document.getElementById('typingLogin');
+    let i = 0;
+    function typing() {
+        if (i < text.length) {
+            if (text[i] === '\n') {
+                element.innerHTML += '<br>';
+            } else {
+                element.innerHTML += text.charAt(i);
+            }
+            i++;
+            setTimeout(typing, 30);
+        }
+    }
+    typing();
+});
+</script>
+{% endblock %}
